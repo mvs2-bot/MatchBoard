@@ -1,0 +1,77 @@
+# CLAUDE.md – MatchBoard
+
+PWA „Stefan vs. Ines“: gemeinsames Log aller Mini-Competitions (Sieger, Spiel, Ort, Datum), Statistiken, Karte.
+GitHub Pages unter `/MatchBoard/`. Kein Build, kein npm: reines HTML/CSS/JS, Bibliotheken per CDN.
+Sprache in UI, Kommentaren und Commits: Deutsch.
+
+## Arbeitsweise (Token-Effizienz)
+- Nicht das ganze Repo einlesen. `index.html` (~820 Zeilen, Markup + App-Logik) per `grep -n` anspringen.
+- Vor dem PR selbst prüfen: JS-Syntax, IDs (`$('…')` ↔ Markup), DB-Spalten ↔ `MATCH` in `matchboard.js`, Hell + Dunkel.
+- Bei geänderten gecachten Dateien Service-Worker-Version hochzählen (siehe unten).
+- Bei Änderung an Architektur, Dateistruktur oder Schema diese Datei im selben PR anpassen (max. 200 Zeilen).
+- Keine Secrets. Nur URL + Publishable Key in `shared/config.js`; niemals `service_role`/secret Key.
+
+## Dateien
+| Datei | Inhalt |
+| --- | --- |
+| `index.html` | Markup aller Ansichten, SVG-Symbol-Sprite (`#i-…`), Dialog `#matchDlg`, gesamte UI-Logik im Inline-`<script>` |
+| `shared/matchboard.js` | Datenschicht `window.MB`: Login, `loadAll`, `saveMatch`, `deleteMatch`, `addLocation`, Passwort, Avatare, Offline-Cache |
+| `shared/config.js` | `window.MB_CONFIG = { url, key }` (Core-Projekt, Publishable Key) |
+| `shared/style.css` | Design-Tokens (`:root` + `[data-theme="dark"]`) und alle Styles |
+| `shared/ios-nav.js` | **Kopie** – Original in `mvs2-bot.github.io/shared/ios-nav.js`, nur dort ändern und hierher kopieren |
+| `sw.js` | Service Worker (Cache `matchboard-vNN`) |
+| `manifest.json`, `icon.svg`, `icon.png`, `apple-touch-icon.png`, `icons/` | PWA |
+
+Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` (synchron), Leaflet + `ios-nav.js` mit `defer`.
+
+## Ansichten & Navigation
+- `<section id="view…">`: `viewLoad`, `viewLoggedOut`, `viewRecovery`, `viewDashboard`, `viewLog`, `viewNew`, `viewKarte`, `viewProfil`.
+  Liste `VIEWS` in `index.html`; Umschalten über `onlyView(id)`.
+- Routing per Hash: `#log`, `#neu`, `#karte`, `#profil`, sonst Dashboard (`curTab()`, `hashchange` → `renderAll()`).
+- Handy (`max-width: 767.98px`, `isMobile()`): schwebende Tab-Leiste mit 5 Feldern, „+“ in der Mitte = `#neu`
+  (Formular wird in die Seite verschoben). Desktop: `#neu`/`#karte`/`#profil` fallen auf Dashboard zurück, „＋ Match“ öffnet `#matchDlg`.
+- Render-Funktionen: `renderDashboard`, `renderLog` (+ `fillFilters`), `renderMap`, `renderProfil`, `entryHtml(m)`.
+- Start: `boot()` mit Ladeanzeige, Start-Wächter (`bootTimer`, `stuck()`) und Zeitlimits; offline wird der Cache gezeigt (`D.offline`, kein `#neu`).
+- Globaler Zustand `D` = Ergebnis von `MB.loadAll()`.
+
+## Supabase-Anbindung
+- Gemeinsames Core-Projekt (wie Dashboard, QuestLog, TravelBase), supabase-js `2.45.4` von jsDelivr.
+- **Schema liegt ausschließlich im Repo `supabase-core`** (Migrationen `*_matchboard_*.sql`). Schemaänderung = dort neue Migration + Test, eigener PR.
+- App-Schlüssel `matchboard`; Zugang über `overall_app_access`. `loadAll` prüft `overall_app_role('matchboard')`, `guest`/kein Eintrag = kein Zugang.
+- Tabellen: `matchboard_categories` (id text, `sort`), `matchboard_locations` (name, region, lat, lng),
+  `matchboard_matches` (title, game, category_id, played_on, location_id, outcome `win|draw`, winner_id, score, guests[], notes, created_by, …).
+  Regel: `outcome = 'win'` ⇔ `winner_id` gesetzt.
+- RPC `matchboard_players()` = Konten mit Zugang (Spieler). Profil aus `overall_profiles` (`display_name`, `avatar_path`).
+- Avatare: Storage-Bucket `avatars`, signierte URLs (`MB.avatarUrls`), Sichtbarkeit per `matchboard_avatar_visible`.
+- Dashboard-Kachel (Repo `mvs2-bot.github.io`, `shared/projects.js`) mit `kpi: true` → RPC `overall_tile_kpis` liest MatchBoard-Daten.
+  Änderungen an Tabellen also auch dort mitdenken.
+- Fehlertexte für Nutzer über `MB.errorText(e)`; Netzfehler-Erkennung `MB.isNetErr`.
+
+## Offline & Service Worker (`sw.js`)
+- `CORE` = Liste eigener Dateien (Precache), `EXTRA` = CDN-Bibliotheken (supabase-js, Leaflet).
+- Eigene Dateien network-first (4 s Zeitlimit), CDN cache-first, Supabase-Anfragen werden nie gecacht.
+- **Bei jeder Änderung an gecachten Dateien `V` (`matchboard-vNN`) hochzählen.** Neue Datei → in `CORE` aufnehmen.
+- Daten-Cache im `localStorage`: Präfix `mb_cache_v1_` (pro Nutzer `all_<uid>`), wird beim Abmelden gelöscht.
+
+## Externe Dienste
+- Karte: Leaflet `1.9.4` (unpkg), Kacheln `tile.openstreetmap.de`.
+- Ortssuche: Nominatim (`nominatim.openstreetmap.org`) in `searchPlace()`.
+- Passwort-Check: `pwnedCount` (Have I Been Pwned, k-Anonymität).
+
+## Design-Tokens (`shared/style.css` `:root`)
+- Apple-Designsprache wie das mvs2-Dashboard: Systemschrift, weiße Karten auf Grau, iOS-Segmente, Linien-Symbole statt Emojis
+  (`<svg class="ic"><use href="#i-name"/></svg>`, Sprite in `index.html`).
+- Flächen: `--bg #f2f2f7`, `--card #fff`, `--well`, `--hover`, `--line`, `--sep`. Text: `--ink`, `--text`, `--mute`.
+- Akzent Dunkelblau: `--p1 #1e3a8a`, `--p1-soft`, `--p1-line`, `--on-p1`.
+- Spieler: `--stefan #0066cc` / `--ines #1e6b45` / `--draw` (Unentschieden), je mit `-soft`.
+- Status: `--ok`, `--ok-soft`, `--danger`, `--danger-soft`. `--radius 18px`, `--radius-s 12px`, `--shadow`, `--font`.
+- Dark Mode: `[data-theme="dark"]` an `<html>`, Theme in `localStorage['overall-theme']` (app-übergreifend, Fallback `mb_theme_v1`),
+  `applyTheme(dark)` setzt auch `meta[name=theme-color]`.
+- Typo 12–22 px (Basis 14). Tippflächen am Handy ≥ 40 px. `prefers-reduced-motion` beachten.
+
+## Konventionen
+- Neue Farben als Variable in `style.css` (`:root` **und** Dark-Theme), nicht hart im Markup.
+- Datenzugriff nur über `window.MB` (`matchboard.js`), nicht direkt im UI-Skript.
+- Neue Spalte in `matchboard_matches` → Migration in `supabase-core`, dann `MATCH`-Spaltenliste + `saveMatch` + Formular/Anzeige anpassen.
+- Geteilte Dateien (`ios-nav.js`) nie hier ändern, nur Kopie aktualisieren.
+- Reihenfolge bei repo-übergreifenden Änderungen: Migration (`supabase-core`) → MatchBoard → Dashboard.
