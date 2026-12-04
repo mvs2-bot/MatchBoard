@@ -41,15 +41,17 @@
         if (!session) return null;
         const key = 'all_' + session.user.id;
         try {
-            const role = check(await withTimeout(sb.rpc('overall_app_role', { p_app: APP }), 12000));
-            if (!role || role === 'guest') throw new Error(NO_ACCESS);
-            const [players, categories, locations, matches] = await withTimeout(Promise.all([
+            /* Rolle, Daten und eigenes Profil in einer Runde (spart eine Wartezeit beim Start) */
+            const [role, players, categories, locations, matches, profile] = await withTimeout(Promise.all([
+                sb.rpc('overall_app_role', { p_app: APP }).then(check),
                 sb.rpc('matchboard_players').then(check),
                 sb.from('matchboard_categories').select('*').order('sort').then(check),
                 sb.from('matchboard_locations').select('id, name, region, lat, lng').order('name').then(check),
-                sb.from('matchboard_matches').select(MATCH).order('played_on', { ascending: false }).order('created_at', { ascending: false }).then(check)
+                sb.from('matchboard_matches').select(MATCH).order('played_on', { ascending: false }).order('created_at', { ascending: false }).then(check),
+                sb.from('overall_profiles').select('display_name, avatar_path').eq('id', session.user.id).maybeSingle().then(check)
             ]), 12000);
-            const own = check(await withTimeout(sb.from('overall_profiles').select('display_name, avatar_path').eq('id', session.user.id).maybeSingle(), 12000)) || {};
+            if (!role || role === 'guest') throw new Error(NO_ACCESS);
+            const own = profile || {};
             const all = { players, categories, locations, matches,
                 me: { id: session.user.id, email: session.user.email, role, display_name: own.display_name, avatar_path: own.avatar_path } };
             cacheSet(key, all);
@@ -59,6 +61,17 @@
             if (cached && isNetErr(e)) return { ...cached, offline: true };
             throw e;
         }
+    }
+
+    /* Sofortstart: zuletzt geladener Stand dieses Kontos aus dem Gerät (oder null). Die App zeigt ihn sofort
+       und ersetzt ihn, sobald loadAll() frisch geladen hat. Zugriffsschutz bleibt bei loadAll/RLS. */
+    async function loadCached() {
+        if (!sb) return null;
+        try {
+            const session = (await withTimeout(sb.auth.getSession(), 3000)).data.session;
+            const c = session && cacheGet('all_' + session.user.id);
+            return c && c.me && Array.isArray(c.matches) ? { ...c, offline: false, stale: true } : null;
+        } catch (e) { return null; }
     }
 
     /* Match anlegen (ohne id) oder ändern (mit id). Gibt die gespeicherte Zeile zurück. */
@@ -166,7 +179,7 @@
         return m;
     }
 
-    window.MB = { sb, configured, today, getSession, loadAll, saveMatch, deleteMatch, addLocation, signIn, signOut,
+    window.MB = { sb, configured, today, getSession, loadAll, loadCached, saveMatch, deleteMatch, addLocation, signIn, signOut,
         resetPassword, updatePassword, errorText, clearCache, avatarUrls, isNetErr,
         onAuth: cb => sb && sb.auth.onAuthStateChange((ev, session) => cb(ev, session)) };
 })();

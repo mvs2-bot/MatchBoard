@@ -31,7 +31,12 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
 - Handy (`max-width: 767.98px`, `isMobile()`): schwebende Tab-Leiste mit 5 Feldern, „+“ in der Mitte = `#neu`
   (Formular wird in die Seite verschoben). Desktop: `#neu`/`#karte`/`#profil` fallen auf Dashboard zurück, „＋ Match“ öffnet `#matchDlg`.
 - Render-Funktionen: `renderDashboard`, `renderLog` (+ `fillFilters`), `renderMap`, `renderProfil`, `entryHtml(m)`.
-- Start: `boot()` mit Ladeanzeige, Start-Wächter (`bootTimer`, `stuck()`) und Zeitlimits; offline wird der Cache gezeigt (`D.offline`, kein `#neu`).
+- Start: `boot()` zeigt zuerst den Cache (`MB.loadCached()`, `D.stale`), dann frisch per `MB.loadAll()` → `applyData()`.
+  Ohne Cache Ladeanzeige mit Start-Wächter (`bootTimer`, `stuck()`); offline bleibt der Cache stehen (`D.offline`, kein `#neu`).
+- Rückmeldung & Bewegung: `busy(btn, on)` (Lade-Kreis, `.lbl` im Knopf), `pulse(el)` (`.did`), nach Speichern `flash` → `runFlash()`
+  (Eintrag `.flash` + Siegerzahl). Dialog blendet ein (Handy: Blatt, Speichern-Leiste sticky), `--scrim` + Blur.
+  Häufige Aktionen ≤ 250 ms, nie blockierend; `prefers-reduced-motion` schaltet alles ab (Ende von `style.css`).
+  Scrollposition je Bereich in `scrollPos` (hashchange).
 - Globaler Zustand `D` = Ergebnis von `MB.loadAll()`.
 
 ## Supabase-Anbindung

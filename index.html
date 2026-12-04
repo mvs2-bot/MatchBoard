@@ -118,7 +118,7 @@
             <form id="loginForm">
                 <label>E-Mail<input type="email" id="loginEmail" autocomplete="username" required></label>
                 <label>Passwort<input type="password" id="loginPassword" autocomplete="current-password" required></label>
-                <button class="btn" type="submit" id="loginBtn">Anmelden</button>
+                <button class="btn" type="submit" id="loginBtn"><span class="lbl">Anmelden</span></button>
                 <button class="link-btn" type="button" id="showReset">Passwort vergessen?</button>
             </form>
             <form id="resetForm" hidden>
@@ -251,17 +251,23 @@
                     <span class="note" style="margin:0" id="lCoords">Auf die Karte tippen, um den Punkt zu setzen.</span>
                 </div>
             </div>
-            <div class="grid2">
-                <label>Ergebnis (optional)<input type="text" id="mScore" maxlength="40" placeholder="z. B. 10:7"></label>
-                <label>Weitere Mitspieler (optional)<input type="text" id="mGuests" maxlength="200" placeholder="z. B. Anna, Patrick, usw."></label>
-            </div>
-            <label>Notiz (optional)<textarea id="mNotes" maxlength="1000"></textarea></label>
+            <!-- Optionales eingeklappt: weniger Felder auf einen Blick (beim Bearbeiten mit Inhalt offen) -->
+            <details class="more" id="mMore">
+                <summary><span>Mehr Details</span><small>Ergebnis, Mitspieler, Notiz</small><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></summary>
+                <div class="more-body">
+                    <div class="grid2">
+                        <label>Ergebnis (optional)<input type="text" id="mScore" maxlength="40" placeholder="z. B. 10:7"></label>
+                        <label>Weitere Mitspieler (optional)<input type="text" id="mGuests" maxlength="200" placeholder="z. B. Anna, Patrick, usw."></label>
+                    </div>
+                    <label>Notiz (optional)<textarea id="mNotes" maxlength="1000"></textarea></label>
+                </div>
+            </details>
+            <div id="matchMsg" class="msg err" hidden></div>
             <div class="dlg-foot">
                 <button class="btn-danger" type="button" id="mDelete" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Löschen</button>
                 <span></span>
-                <button class="btn" type="submit" id="mSave">Speichern</button>
+                <button class="btn" type="submit" id="mSave"><span class="lbl">Speichern</span></button>
             </div>
-            <div id="matchMsg" class="msg err" hidden></div>
         </form>
     </div>
 </dialog>
@@ -273,6 +279,30 @@
     const show = (el, on = true) => { el.hidden = !on; };
     const fmtDate = (d, opts = { day: '2-digit', month: '2-digit', year: 'numeric' }) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', opts);
     function msg(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); show(el, !!text); }
+
+    /* Rückmeldung (Kurzbefehle wie im Dashboard): Knopf zeigt Lade-Kreis, Erfolg lässt das Ergebnis kurz pulsieren */
+    const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function busy(btn, on) { btn.disabled = on; if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy'); }
+    function pulse(el, cls = 'did') {
+        el.classList.remove(cls); void el.offsetWidth;   /* Animation neu starten */
+        el.classList.add(cls);
+        clearTimeout(el._pulseT); el._pulseT = setTimeout(() => el.classList.remove(cls), cls === 'flash' ? 1500 : 300);
+    }
+    /* Nach dem Speichern: geänderten Eintrag und geänderte Siegerzahl hervorheben, sobald sie sichtbar sind
+       (am Handy erst nach dem Wechsel zurück von „Neues Match“) */
+    let flash = null;   /* { id, score: [Siege vorher] } */
+    function runFlash() {
+        if (!flash) return;
+        const vis = el => el.offsetParent !== null;
+        const rows = [...document.querySelectorAll(`.entry[data-id="${CSS.escape(flash.id)}"]`)].filter(vis);
+        const now = tally(D.matches).w;
+        const nums = flash.score.map((v, i) => now[i] !== v && document.querySelector(`#score .p${i} b`)).filter(el => el && vis(el));
+        if (!rows.length && !nums.length) return;
+        flash = null;
+        rows.forEach(el => pulse(el, 'flash'));
+        nums.forEach(el => pulse(el));
+        if (rows[0]) rows[0].scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
 
     /* Linien-Symbole aus dem SVG-Sprite; Kategorien bekannter IDs bekommen ein Symbol, neue behalten ihr Emoji */
     const ic = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -477,8 +507,13 @@
         $('gameList').innerHTML = [...new Set(D.matches.map(x => x.game))].sort().map(g => `<option value="${esc(g)}">`).join('');
         $('mWinner').innerHTML = D.players.map((p, i) => `<label class="s${i}"><input type="radio" name="winner" value="${esc(p.id)}" required><span class="seg-ico">${ic('trophy')}</span><span class="seg-txt">${esc(p.display_name)}</span></label>`).join('')
             + `<label><input type="radio" name="winner" value=""><span class="seg-ico">${ic('equal')}</span><span class="seg-txt">Unentschieden</span></label>`;
-        $('mLoc').innerHTML = '<option value="">– ohne Ort –</option>' + [...D.locations].sort((a, b) => a.name.localeCompare(b.name, 'de'))
-            .map(l => `<option value="${esc(l.id)}">${esc(l.name)}${l.region ? ' · ' + esc(l.region) : ''}</option>`).join('') + '<option value="__new">Neuer Ort …</option>';
+        /* Ort: „Neuer Ort …“ oben, dann die 3 zuletzt genutzten, dann alle übrigen alphabetisch */
+        const locOpt = l => `<option value="${esc(l.id)}">${esc(l.name)}${l.region ? ' · ' + esc(l.region) : ''}</option>`;
+        const recentLoc = [...new Set(D.matches.map(x => x.location_id).filter(Boolean))].slice(0, 3).map(loc).filter(Boolean);
+        const restLoc = D.locations.filter(l => !recentLoc.includes(l)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+        $('mLoc').innerHTML = '<option value="">– ohne Ort –</option><option value="__new">Neuer Ort …</option>'
+            + (recentLoc.length ? `<optgroup label="Zuletzt">${recentLoc.map(locOpt).join('')}</optgroup>` : '')
+            + (restLoc.length ? `<optgroup label="${recentLoc.length ? 'Weitere Orte' : 'Orte'}">${restLoc.map(locOpt).join('')}</optgroup>` : '');
         $('mTitle').value = m ? m.title : '';
         $('mGame').value = m ? m.game : '';
         $('mCat').value = m ? m.category_id : 'sport';
@@ -491,6 +526,7 @@
         $('mScore').value = m && m.score || '';
         $('mGuests').value = m && m.guests ? m.guests.join(', ') : '';
         $('mNotes').value = m && m.notes || '';
+        $('mMore').open = !!(m && (m.score || (m.guests && m.guests.length) || m.notes));
         const canDelete = m && (D.me.role === 'admin' || m.created_by === D.me.id);
         show($('mDelete'), !!canDelete);
         show($('newLoc'), false);
@@ -582,7 +618,7 @@
     $('dlgClose').onclick = () => $('matchDlg').close();
     $('matchForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const btn = $('mSave'); btn.disabled = true; show($('matchMsg'), false);
+        const btn = $('mSave'); busy(btn, true); show($('matchMsg'), false);
         try {
             let location_id = $('mLoc').value || null;
             if (location_id === '__new') {
@@ -599,14 +635,17 @@
                 played_on: $('mDate').value, location_id, winner_id: winner.value || null, score: $('mScore').value.trim(),
                 guests: $('mGuests').value.split(',').map(s => s.trim()).filter(Boolean), notes: $('mNotes').value.trim()
             });
+            const before = tally(D.matches).w;
             D.matches = D.matches.filter(m => m.id !== saved.id).concat(saved).sort((a, b) => byTime(b, a));
+            flash = { id: saved.id, score: before };
             syncOk();
             $('matchDlg').close();
             leaveNew();
             renderAll();
         } catch (err) {
             msg($('matchMsg'), MB.errorText(err));
-        } finally { btn.disabled = false; }
+            $('matchMsg').scrollIntoView({ block: 'nearest' });
+        } finally { busy(btn, false); }
     });
     $('mDelete').onclick = async () => {
         if (!editing || !confirm(`„${editing.title}“ wirklich löschen?`)) return;
@@ -665,8 +704,18 @@
         placeMenu(tab === 'profil');
         if (tab === 'log') renderLog(); else if (tab === 'profil') renderProfil(); else if (tab !== 'neu') renderDashboard();
         if (tab === 'karte' && map) setTimeout(() => map.invalidateSize(), 0);
+        shownTab = tab;
+        requestAnimationFrame(runFlash);
     }
-    window.addEventListener('hashchange', () => { if (D) { renderAll(); window.scrollTo(0, 0); } });
+    /* Scrollposition je Bereich merken: zurück im Log landet man wieder an derselben Stelle */
+    const scrollPos = {};
+    let shownTab = null;
+    window.addEventListener('hashchange', () => {
+        if (!D) return;
+        if (shownTab) scrollPos[shownTab] = window.scrollY;
+        renderAll();
+        window.scrollTo(0, shownTab === 'neu' ? 0 : scrollPos[shownTab] || 0);
+    });
     MQ.addEventListener('change', () => { if (D) renderAll(); });
 
     /* ───────── Profil-Seite (nur Handy) ───────── */
@@ -694,32 +743,45 @@
         document.body.classList.toggle('has-bar', on);
     }
 
+    /* Start: zuerst den gespeicherten Stand zeigen (sofort, ohne Ladekreis), dann frisch laden und ersetzen */
     async function boot() {
         show($('setupHint'), !MB.configured);
         show($('appMsg'), false);
+        const early = await MB.loadCached();
+        if (early) applyData(early);
+        let fresh;
         try {
-            D = await MB.loadAll();
+            fresh = await MB.loadAll();
         } catch (e) {
-            D = null;
-            if (MB.isNetErr(e)) { stuck(MB.errorText(e) + ' Bitte neu laden.'); return; }
-            onlyView('viewLoggedOut');
-            msg($('loginMsg'), MB.errorText(e));
-            show($('meBtn'), !!(await MB.getSession()));
-            return;
+            if (early && MB.isNetErr(e)) fresh = { ...early, stale: false, offline: true };
+            else {
+                D = null;
+                if (MB.isNetErr(e)) { stuck(MB.errorText(e) + ' Bitte neu laden.'); return; }
+                if (early) setLoggedInOff();
+                onlyView('viewLoggedOut');
+                msg($('loginMsg'), MB.errorText(e));
+                show($('meBtn'), !!(await MB.getSession()));
+                return;
+            }
         }
-        if (!D) { setLoggedInOff(); return; }
+        if (!fresh) { D = null; setLoggedInOff(); return; }
+        applyData(fresh);
+        loadAvatars();
+    }
+    function applyData(data) {
+        D = data;
         D.matches.sort((a, b) => byTime(b, a));
         $('menuName').textContent = D.me.display_name || D.me.email;
         $('menuMail').textContent = D.me.email || '';
         $('menuRole').textContent = ROLE_LABELS[D.me.role] || D.me.role || '';
         show($('menuRole'), !!D.me.role);
-        if (!D.offline) SYNC.last = new Date();
+        if (!D.offline && !D.stale) SYNC.last = new Date();
         SYNC.err = false;
         show($('menuAdmin'), D.me.role === 'admin');   /* wie im Quest Log: Admin-Einstellungen nur für Admins */
         $('headSub').textContent = D.players.map(p => p.display_name).join(' vs. ') || 'Stefan vs. Ines';
         setLoggedIn(true);
         renderAll();
-        loadAvatars();
+        if (!menu.hidden) paintSync();
     }
 
     /* ───────── Profilbilder (eigenes im Kopf, beide im Punktestand; sonst Initialen) ───────── */
@@ -758,10 +820,10 @@
 
     $('loginForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const btn = $('loginBtn'); btn.disabled = true; show($('loginMsg'), false);
+        const btn = $('loginBtn'); busy(btn, true); show($('loginMsg'), false);
         try { await MB.signIn($('loginEmail').value.trim(), $('loginPassword').value); await boot(); }
         catch (err) { msg($('loginMsg'), MB.errorText(err)); }
-        finally { btn.disabled = false; }
+        finally { busy(btn, false); }
     });
     $('showReset').onclick = () => { show($('loginForm'), false); show($('resetForm'), true); };
     $('hideReset').onclick = () => { show($('loginForm'), true); show($('resetForm'), false); };
@@ -784,8 +846,10 @@
     const SYNC = { last: null, err: false };
     function paintSync() {
         const box = $('menuSync'), off = !navigator.onLine || (D && D.offline);
-        box.querySelector('i').className = off ? 'pending' : SYNC.err ? 'error' : '';
+        const stale = D && D.stale;
+        box.querySelector('i').className = off || stale ? 'pending' : SYNC.err ? 'error' : '';
         box.querySelector('span span').textContent = off ? 'Offline · zuletzt geladener Stand'
+            : stale ? 'Wird aktualisiert …'
             : SYNC.err ? 'Speichern fehlgeschlagen'
             : SYNC.last ? 'Verbunden · zuletzt ' + SYNC.last.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'Verbunden';
     }

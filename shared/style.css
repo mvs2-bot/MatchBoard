@@ -7,6 +7,7 @@
     --p1: #1e3a8a; --p1-soft: #e6ebf7; --p1-line: #c3cfeb; --on-p1: #fff;
     --ok: #248a3d; --ok-soft: #e4f5e9; --danger: #d70015; --danger-soft: #ffe6e8;
     --stefan: #0066cc; --stefan-soft: #e6f0fb; --ines: #1e6b45; --ines-soft: #e3f1e9; --draw: #8e8e93; --draw-soft: #ececf0;
+    --scrim: rgba(0, 0, 0, .32);
     --radius: 18px; --radius-s: 12px; --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 14px rgba(0, 0, 0, .04);
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     color-scheme: light;
@@ -17,6 +18,7 @@
     --p1: #7d9cf0; --p1-soft: #141d38; --p1-line: #2f437a; --on-p1: #0a1330;
     --ok: #30d158; --ok-soft: #0f2a17; --danger: #ff6961; --danger-soft: #3a1412;
     --stefan: #409cff; --stefan-soft: #0d2440; --ines: #4cbb84; --ines-soft: #10301f; --draw: #8e8e93; --draw-soft: #2c2c2e;
+    --scrim: rgba(0, 0, 0, .55);
     --shadow: none;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -107,6 +109,19 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--p1); color: var(--on-p1); border: 0; border-radius: 10px; padding: 9px 18px; min-height: 42px; font-weight: 600; font-size: 15px; }
 .btn:hover { filter: brightness(1.06); }
 .btn:disabled { opacity: .5; cursor: wait; }
+/* Lade-Zustand: Beschriftung blendet weich aus, Lade-Kreis ein (busy() in index.html) */
+.btn { position: relative; }
+.btn > .lbl { transition: opacity .15s, filter .15s, transform .15s; }
+.btn[aria-busy="true"], .btn:disabled[aria-busy="true"] { opacity: 1; }
+.btn[aria-busy="true"] > .lbl { opacity: 0; filter: blur(3px); transform: scale(.9); }
+.btn[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; animation: spin .7s linear infinite; }
+/* Bestätigung: kurzes Pulsieren (.did), gespeicherter Eintrag zusätzlich kurz hinterlegt (.flash) */
+@keyframes did { 40% { transform: scale(1.06); } }
+@keyframes hl { 0%, 35% { background: var(--p1-soft); } }
+.did { animation: did .26s cubic-bezier(.3, 1.6, .5, 1); }
+.entry.flash { animation: did .26s cubic-bezier(.3, 1.6, .5, 1), hl 1.4s ease-out; }
+.box .entry.flash { animation: hl 1.4s ease-out; }
 .btn-ghost { display: inline-flex; align-items: center; gap: 6px; background: var(--well); color: var(--ink); border: 0; border-radius: 10px; padding: 8px 14px; min-height: 40px; font-weight: 500; font-size: 14px; white-space: nowrap; }
 .btn-ghost:hover { background: var(--hover); }
 .btn-danger { display: inline-flex; align-items: center; gap: 6px; background: var(--danger-soft); color: var(--danger); border: 0; border-radius: 10px; padding: 8px 14px; min-height: 42px; font-weight: 600; font-size: 14px; }
@@ -205,11 +220,19 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 /* Dialog: Blatt wie unter iOS */
 dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--card); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
 :root[data-theme="dark"] dialog { background: #1c1c1e; box-shadow: 0 0 0 .5px var(--line), 0 24px 70px rgba(0,0,0,.6); }
-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+dialog { overscroll-behavior: contain; }
+/* Fokus: Hintergrund abgedunkelt + leicht weichgezeichnet; Dialog blendet ein (Handy: Blatt fährt hoch) */
+dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+dialog[open] { animation: dlg-in .22s cubic-bezier(.2, .8, .2, 1); }
+dialog[open]::backdrop { animation: fade-in .2s ease-out; }
+@keyframes dlg-in { from { opacity: 0; transform: scale(.97); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
 .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 12px 20px; position: sticky; top: 0; z-index: 2;
     background: color-mix(in srgb, var(--card) 85%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-bottom: 1px solid var(--sep); }
 .dlg-head h2 { font-size: 17px; font-weight: 600; color: var(--ink); }
-.dlg-head .icon-btn { width: 30px; height: 30px; background: var(--well); box-shadow: none; color: var(--mute); }
+.dlg-head .icon-btn { position: relative; width: 30px; height: 30px; background: var(--well); box-shadow: none; color: var(--mute); }
+.dlg-head .icon-btn::after { content: ""; position: absolute; inset: -5px; }   /* Trefferfläche 40 px, Symbol bleibt klein */
 .dlg-head .icon-btn .ic { width: 15px; height: 15px; stroke-width: 2.4; }
 .dlg-body { padding: 16px 20px 20px; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--well); border-radius: 12px; padding: 3px; }
@@ -231,6 +254,7 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
 .locsearch { display: flex; flex-direction: column; gap: 6px; }
 .locsearch .row-btns { flex-wrap: nowrap; }
 .locsearch input { flex: 1; min-width: 0; }
+.locresults, #map, #pickMap { overscroll-behavior: contain; }
 .locresults { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 12px; overflow: hidden; max-height: 240px; overflow-y: auto; box-shadow: 0 0 0 .5px var(--sep), var(--shadow); }
 .locresults li + li { border-top: 1px solid var(--sep); }
 .locresults li.note { padding: 10px 12px; margin: 0; }
@@ -241,6 +265,14 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
 #pickMap { height: 220px; border-radius: var(--radius-s); background: var(--well); }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .dlg-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
+/* „Mehr Details“: optionale Felder eingeklappt */
+.more summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; list-style: none; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--p1); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary small { font-size: 12px; font-weight: 400; color: var(--mute); }
+.more summary .ic { margin-left: auto; color: var(--mute); transition: transform .15s; }
+.more[open] summary .ic { transform: rotate(90deg); }
+.more summary:focus-visible { outline: 2px solid var(--p1); border-radius: 8px; }
+.more-body { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 
 @media (max-width: 760px) {
     body { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
@@ -256,6 +288,15 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
     .entry .chip { grid-column: 2; justify-self: start; margin-top: -4px; }
     dialog { width: 100vw; max-width: 100vw; max-height: calc(100dvh - 24px); margin: auto 0 0; border-radius: 16px 16px 0 0; }
     .dlg-body { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+    dialog[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
+    /* Speichern klebt unten im Daumenbereich (Glasleiste wie der Dialog-Kopf) */
+    .dlg-foot { position: sticky; bottom: 0; z-index: 2; margin: 6px -20px calc(-20px - env(safe-area-inset-bottom, 0px));
+        padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--sep);
+        background: color-mix(in srgb, var(--card) 85%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+    .dlg-foot > span:empty { display: none; }
+    .dlg-foot .btn { flex: 1; }
+    /* Auf der Seite „Neues Match“: über der schwebenden Tab-Leiste */
+    .new-card .dlg-foot { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); margin: 6px -16px -16px; padding: 10px 16px; border-radius: 0 0 var(--radius) var(--radius); }
 }
 
 /* ───────── Handy (< 768 px): schwebende Tab-Leiste unten, Profil-Seite, Seite „Neues Match“ ─────────
@@ -318,3 +359,8 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
 .load-box .note { margin: 14px 0 16px; }
 .spinner { width: 28px; height: 28px; margin: 0 auto; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--p1); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Häufige Aktionen nie ausbremsen: wer weniger Bewegung wünscht, bekommt alles sofort */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
