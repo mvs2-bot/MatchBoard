@@ -5,10 +5,11 @@ GitHub Pages unter `/MatchBoard/`. Kein Build, kein npm: reines HTML/CSS/JS, Bib
 Sprache in UI, Kommentaren und Commits: Deutsch.
 
 ## Arbeitsweise (Token-Effizienz)
+- **Git: immer direkt auf `main`** (vorher `git pull --rebase`), keine Feature-Branches, keine Pull Requests, nie Force-Push. Hängt Code von einer noch nicht eingespielten Migration ab: erst nach Stefans „eingespielt“ pushen.
 - Nicht das ganze Repo einlesen. `index.html` (~820 Zeilen, Markup + App-Logik) per `grep -n` anspringen.
-- Vor dem PR selbst prüfen: JS-Syntax, IDs (`$('…')` ↔ Markup), DB-Spalten ↔ `MATCH` in `matchboard.js`, Hell + Dunkel.
+- Vor dem Push selbst prüfen: JS-Syntax, IDs (`$('…')` ↔ Markup), DB-Spalten ↔ `MATCH` in `matchboard.js`, Hell + Dunkel.
 - Bei geänderten gecachten Dateien Service-Worker-Version hochzählen (siehe unten).
-- Bei Änderung an Architektur, Dateistruktur oder Schema diese Datei im selben PR anpassen (max. 200 Zeilen).
+- Bei Änderung an Architektur, Dateistruktur oder Schema diese Datei im selben Commit anpassen (max. 200 Zeilen).
 - Keine Secrets. Nur URL + Publishable Key in `shared/config.js`; niemals `service_role`/secret Key.
 
 ## Dateien
@@ -41,7 +42,7 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
 
 ## Supabase-Anbindung
 - Gemeinsames Core-Projekt (wie Dashboard, QuestLog, TravelBase), supabase-js `2.45.4` von jsDelivr.
-- **Schema liegt ausschließlich im Repo `supabase-core`** (Migrationen `*_matchboard_*.sql`). Schemaänderung = dort neue Migration + Test, eigener PR.
+- **Schema liegt ausschließlich im Repo `supabase-core`** (Migrationen `*_matchboard_*.sql`). Schemaänderung = dort neue Migration + Test, eigener Commit dort.
 - App-Schlüssel `matchboard`; Zugang über `overall_app_access`. `loadAll` prüft `overall_app_role('matchboard')`, `guest`/kein Eintrag = kein Zugang.
 - Tabellen: `matchboard_categories` (id text, `sort`), `matchboard_locations` (name, region, lat, lng),
   `matchboard_matches` (title, game, category_id, played_on, location_id, outcome `win|draw`, winner_id, score, guests[], notes, created_by, …).
