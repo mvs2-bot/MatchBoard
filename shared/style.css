@@ -48,7 +48,6 @@ h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink
 .header-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; background: var(--card); border: 0; border-radius: 50%; color: var(--ink); box-shadow: var(--shadow); padding: 0; }
 .icon-btn .ic { width: 19px; height: 19px; }
-.icon-btn:hover { background: var(--hover); }
 .me-wrap { position: relative; }
 .me-btn.has-photo { position: relative; overflow: hidden; }
 .me-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -107,7 +106,6 @@ input::placeholder, textarea::placeholder { color: var(--mute); opacity: .8; }
 textarea { min-height: 76px; resize: vertical; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outline-offset: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--p1); color: var(--on-p1); border: 0; border-radius: 10px; padding: 9px 18px; min-height: 42px; font-weight: 600; font-size: 15px; }
-.btn:hover { filter: brightness(1.06); }
 .btn:disabled { opacity: .5; cursor: wait; }
 /* Lade-Zustand: Beschriftung blendet weich aus, Lade-Kreis ein (busy() in index.html) */
 .btn { position: relative; }
@@ -123,10 +121,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 .entry.flash { animation: did .26s cubic-bezier(.3, 1.6, .5, 1), hl 1.4s ease-out; }
 .box .entry.flash { animation: hl 1.4s ease-out; }
 .btn-ghost { display: inline-flex; align-items: center; gap: 6px; background: var(--well); color: var(--ink); border: 0; border-radius: 10px; padding: 8px 14px; min-height: 40px; font-weight: 500; font-size: 14px; white-space: nowrap; }
-.btn-ghost:hover { background: var(--hover); }
 .btn-danger { display: inline-flex; align-items: center; gap: 6px; background: var(--danger-soft); color: var(--danger); border: 0; border-radius: 10px; padding: 8px 14px; min-height: 42px; font-weight: 600; font-size: 14px; }
 .link-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--p1); font-weight: 500; font-size: 14px; padding: 2px 0; align-self: flex-start; }
-.link-btn:hover { text-decoration: underline; }
 
 /* Navigation: Segment-Steuerung für die Bereiche, gefüllter Knopf für die Aktion */
 .tabs { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
@@ -136,7 +132,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 .tabs a.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); font-weight: 600; }
 :root[data-theme="dark"] .tabs a.on { background: #636366; }
 .tab-add { flex: none; display: inline-flex; align-items: center; gap: 6px; background: var(--p1); color: var(--on-p1); border: 0; border-radius: 10px; padding: 7px 16px; min-height: 38px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.tab-add:hover { filter: brightness(1.06); }
 
 /* Punktestand */
 .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; text-align: center; padding-top: 4px; }
@@ -199,12 +194,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 .day { font-size: 12px; font-weight: 500; color: var(--mute); margin: 18px 4px 6px; }
 .day:first-child { margin-top: 2px; }
 .entry { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--card); margin-bottom: 8px; cursor: pointer; box-shadow: var(--shadow); }
-.entry:hover { background: var(--hover); }
-:root[data-theme="dark"] .entry:hover { background: #2c2c2e; }
 .box .entry { background: none; box-shadow: none; border-radius: 0; margin: 0 -16px; padding: 10px 16px; border-top: 1px solid var(--sep); }
 .box .entry:first-child { border-top: 0; padding-top: 2px; }
-.box .entry:hover { background: none; }
-.box .entry:hover .t { color: var(--p1); }
 .entry .emo { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; }
 .entry .emo .ic { width: 20px; height: 20px; }
 .entry .t { font-weight: 600; font-size: 15px; color: var(--ink); line-height: 1.3; }
@@ -218,7 +209,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 .empty { text-align: center; padding: 26px 10px; font-size: 13px; color: var(--mute); }
 
 /* Dialog: Blatt wie unter iOS */
-dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--card); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); background: var(--card); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
 :root[data-theme="dark"] dialog { background: #1c1c1e; box-shadow: 0 0 0 .5px var(--line), 0 24px 70px rgba(0,0,0,.6); }
 dialog { overscroll-behavior: contain; }
 /* Fokus: Hintergrund abgedunkelt + leicht weichgezeichnet; Dialog blendet ein (Handy: Blatt fährt hoch) */
@@ -359,6 +350,69 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
 .load-box .note { margin: 14px 0 16px; }
 .spinner { width: 28px; height: 28px; margin: 0 auto; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--p1); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───────── Anzeigearten (Standard: mvs2-bot.github.io/docs/ANZEIGEARTEN.md) ─────────
+   Handy < 768 px (oben) · Tablet hoch 768–1023 px · breit ab 1024 px (iPad quer und MacBook) · QHD ab 1600 px.
+   Layout nach Breite, Bedienung nach Eingabegerät: Hover nur mit Maus, am Touch-Gerät Tippflächen ≥ 44 px. */
+@media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover { background: var(--hover); }
+    .btn:hover { filter: brightness(1.06); }
+    .btn-ghost:hover { background: var(--hover); }
+    .link-btn:hover { text-decoration: underline; }
+    .tab-add:hover { filter: brightness(1.06); }
+    .entry:hover { background: var(--hover); }
+    :root[data-theme="dark"] .entry:hover { background: #2c2c2e; }
+    .box .entry:hover { background: none; }
+    .box .entry:hover .t { color: var(--p1); }
+}
+@media (pointer: coarse) {
+    .icon-btn { width: 44px; height: 44px; }
+    .tabs a, .tab-add, .btn, .btn-ghost, .btn-danger, .pm-item, .more summary { min-height: 44px; }
+    input[type=email], input[type=password], input[type=text], input[type=number], input[type=date], input[type=search], select { min-height: 44px; }
+    .link-btn { min-height: 44px; }
+    .dlg-head .icon-btn { width: 32px; height: 32px; }
+    .dlg-head .icon-btn::after { inset: -6px; }
+}
+/* Tablet hoch (iPad Pro 11″ hochkant): Punktestand und Kennzahlen nebeneinander, Rest volle Breite */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    #viewDashboard:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
+    .db-score, .db-stats { align-self: stretch; }
+    .db-score { display: flex; flex-direction: column; justify-content: center; }
+    #mapBox, .db-split, .db-recent { grid-column: 1 / -1; }
+    .db-stats .stats { grid-template-columns: 1fr 1fr; }
+    .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .filters .wide { grid-column: 1 / -1; }
+}
+/* Breit (iPad quer, MacBook 13″): Dashboard zweispaltig, Log mit Filter-Seitenleiste */
+@media (min-width: 1024px) {
+    #viewDashboard:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); column-gap: 18px; align-items: start;
+        grid-template-areas: "score stats" "map recent" "split split"; }
+    .db-score { grid-area: score; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+    .db-stats { grid-area: stats; align-self: stretch; }
+    .db-stats .stats { grid-template-columns: 1fr 1fr; }
+    #mapBox { grid-area: map; }
+    .db-recent { grid-area: recent; }
+    .db-split { grid-area: split; }
+    /* Karte passt sich der Fensterhöhe an (MacBook: wenig Höhe) */
+    #viewDashboard #map { height: clamp(300px, calc(100dvh - 430px), 520px); }
+    #viewLog:not([hidden]) { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 18px; align-items: start; }
+    .log-filter { position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 92px); overflow-y: auto; overscroll-behavior: contain; }
+    .log-filter .filters { grid-template-columns: 1fr; }
+    .log-filter .filters .wide { grid-column: auto; }
+    .log-filter .filter-foot { flex-direction: column; align-items: flex-start; }
+    #logList .day:first-child { margin-top: 0; }
+}
+@media (min-width: 1280px) { .wrap { max-width: 1240px; } }
+/* QHD (2560 × 1440): mehr Breite, drei Spalten, Inhalt bleibt begrenzt, Schrift eine Stufe größer */
+@media (min-width: 1600px) {
+    .wrap { max-width: 1480px; }
+    body { font-size: 15px; }
+    #viewDashboard:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(360px, .9fr); grid-template-areas: "score stats stats" "map map recent" "split split split"; }
+    .db-stats .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #viewDashboard #map { height: clamp(360px, calc(100dvh - 820px), 520px); }
+    #viewLog:not([hidden]) { grid-template-columns: 320px minmax(0, 1fr); }
+    #logList { max-width: 980px; }
+}
 
 /* Häufige Aktionen nie ausbremsen: wer weniger Bewegung wünscht, bekommt alles sofort */
 @media (prefers-reduced-motion: reduce) {

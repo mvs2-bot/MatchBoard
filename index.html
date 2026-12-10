@@ -146,12 +146,12 @@
 
     <!-- Dashboard -->
     <section id="viewDashboard" hidden>
-        <div class="box">
+        <div class="box db-score">
             <div class="score" id="score"></div>
             <div class="ratebar" id="rateBar" aria-hidden="true"></div>
             <div class="leader" id="leader"></div>
         </div>
-        <div class="box">
+        <div class="box db-stats">
             <div class="stats" id="stats"></div>
         </div>
         <div class="box" id="mapBox">
@@ -159,11 +159,11 @@
             <div id="map" role="region" aria-label="Karte der Matches"></div>
             <div class="legend-row" id="mapLegend"></div>
         </div>
-        <div class="grid2">
+        <div class="grid2 db-split">
             <div class="box"><h2><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>Nach Kategorie</h2><div id="byCategory"></div></div>
             <div class="box"><h2><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg>Nach Spiel</h2><div id="byGame"></div></div>
         </div>
-        <div class="box">
+        <div class="box db-recent">
             <h2><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Zuletzt gespielt</h2>
             <div id="recent"></div>
             <button class="link-btn" type="button" id="toLog" style="margin-top:10px">Ganzes Log ansehen<svg class="ic sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
@@ -172,7 +172,7 @@
 
     <!-- Log -->
     <section id="viewLog" hidden>
-        <div class="box">
+        <div class="box log-filter">
             <div class="filters">
                 <label class="wide">Suche<input type="search" id="fText" placeholder="Titel, Spiel, Ort, Notiz …"></label>
                 <label>Kategorie<select id="fCat"></select></label>
@@ -439,6 +439,8 @@
         });
         layer.addTo(map);
         map._mbLayer = layer;
+        /* Größe folgt dem Kasten (iPad drehen, Fenster ziehen, Wechsel Handy/Tablet/Desktop) */
+        if (!map._mbRo && window.ResizeObserver) { map._mbRo = new ResizeObserver(() => map.invalidateSize()); map._mbRo.observe($('map')); }
         setTimeout(() => {
             map.invalidateSize();
             if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 12 });

@@ -29,6 +29,9 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
 - `<section id="view…">`: `viewLoad`, `viewLoggedOut`, `viewRecovery`, `viewDashboard`, `viewLog`, `viewNew`, `viewKarte`, `viewProfil`.
   Liste `VIEWS` in `index.html`; Umschalten über `onlyView(id)`.
 - Routing per Hash: `#log`, `#neu`, `#karte`, `#profil`, sonst Dashboard (`curTab()`, `hashchange` → `renderAll()`).
+- Layout je Anzeigeart (Block „Anzeigearten“ am Ende von `style.css`): Dashboard-Boxen tragen `db-score`, `db-stats`, `db-split`, `db-recent`
+  (Raster per `grid-template-areas`: Tablet hoch 2 Spalten, ab 1024 px Karte + „Zuletzt“ nebeneinander, ab 1600 px 3 Spalten);
+  Log ab 1024 px mit klebender Filter-Spalte `.log-filter`. Karte misst sich per `ResizeObserver` neu. Hover nur bei Maus, Touch ≥ 44 px.
 - Handy (`max-width: 767.98px`, `isMobile()`): schwebende Tab-Leiste mit 5 Feldern, „+“ in der Mitte = `#neu`
   (Formular wird in die Seite verschoben). Desktop: `#neu`/`#karte`/`#profil` fallen auf Dashboard zurück, „＋ Match“ öffnet `#matchDlg`.
 - Render-Funktionen: `renderDashboard`, `renderLog` (+ `fillFilters`), `renderMap`, `renderProfil`, `entryHtml(m)`.
