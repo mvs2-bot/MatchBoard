@@ -81,3 +81,8 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
 - Neue Spalte in `matchboard_matches` → Migration in `supabase-core`, dann `MATCH`-Spaltenliste + `saveMatch` + Formular/Anzeige anpassen.
 - Geteilte Dateien (`ios-nav.js`) nie hier ändern, nur Kopie aktualisieren.
 - Reihenfolge bei repo-übergreifenden Änderungen: Migration (`supabase-core`) → MatchBoard → Dashboard.
+
+## Anzeigearten (Handy · Tablet · Desktop)
+- Verbindlich für jede Änderung: `mvs2-bot.github.io/docs/ANZEIGEARTEN.md`. Handy < 768 px · Tablet = iPad Pro hoch und quer (Touch) · Desktop = MacBook (wenig Höhe) und QHD-Monitor (viel Breite, Inhalt begrenzen).
+- Layout nach Breite (`768` / `1024` / `1600 px`), Bedienung nach Eingabe: `(pointer: coarse)` → Tippflächen ≥ 44 px, nichts nur per Hover; Hover-Effekte nur bei `(hover: hover) and (pointer: fine)`.
+- Vor dem Push alle drei prüfen (Playwright): 390×844 · 834×1194 und 1366×1024 mit Touch · 1470×830 und 2560×1440.
