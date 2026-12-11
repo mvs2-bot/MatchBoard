@@ -39,6 +39,8 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
   Ohne Cache Ladeanzeige mit Start-Wächter (`bootTimer`, `stuck()`); offline bleibt der Cache stehen (`D.offline`, kein `#neu`).
 - Rückmeldung & Bewegung: `busy(btn, on)` (Lade-Kreis, `.lbl` im Knopf), `pulse(el)` (`.did`), nach Speichern `flash` → `runFlash()`
   (Eintrag `.flash` + Siegerzahl). Dialog blendet ein (Handy: Blatt, Speichern-Leiste sticky), `--scrim` + Blur.
+- `#matchDlg` mit Cutout-Ecke: Dialog ist nur Rahmen (`overflow: visible`), darin `.dlg-badge` (Plus/Stift je `data-mode`) und
+  `.dlg-sheet` (Fläche, Schatten, Scrollen). Chromium: `border-shape: polygon(round …)` in `@supports`; sonst normale Ecke, Badge versetzt.
   Häufige Aktionen ≤ 250 ms, nie blockierend; `prefers-reduced-motion` schaltet alles ab (Ende von `style.css`).
   Scrollposition je Bereich in `scrollPos` (hashchange).
 - Globaler Zustand `D` = Ergebnis von `MB.loadAll()`.

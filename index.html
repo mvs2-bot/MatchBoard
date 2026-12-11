@@ -49,6 +49,7 @@
         <symbol id="i-equal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8"/></symbol>
         <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
         <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM14.5 4v4.5H19M8.5 13h7M8.5 16.5h4.5"/></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8.5 19.5 3.5 20.5l1-5zM13 7l4 4"/></symbol>
         <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
         <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
         <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 2.9-1.5 4.6h-5L8 10.4zM12 3v4.5M16 10.4l4.3-1.5M14.5 15l2.7 3.7M9.5 15l-2.7 3.7M8 10.4 3.7 8.9"/></symbol>
@@ -215,7 +216,10 @@
 </nav>
 
 <!-- Match erfassen / bearbeiten -->
-<dialog id="matchDlg" aria-labelledby="dlgTitle">
+<dialog id="matchDlg" class="cutout" aria-labelledby="dlgTitle" data-mode="new">
+    <!-- Rundes Modus-Symbol in der Ecke (Neu: Plus, Bearbeiten: Stift); Blatt darunter mit Aussparung (border-shape) -->
+    <span class="dlg-badge" aria-hidden="true"><svg class="ic"><use id="dlgBadgeIco" href="#i-plus"/></svg></span>
+    <div class="dlg-sheet">
     <div class="dlg-head"><h2 id="dlgTitle">Neues Match</h2><button class="icon-btn" type="button" id="dlgClose" aria-label="Schließen"><svg class="ic" aria-hidden="true"><use href="#i-xmark"/></svg></button></div>
     <div class="dlg-body" id="dlgBody">
         <form id="matchForm">
@@ -269,6 +273,7 @@
                 <button class="btn" type="submit" id="mSave"><span class="lbl">Speichern</span></button>
             </div>
         </form>
+    </div>
     </div>
 </dialog>
 
@@ -505,6 +510,8 @@
         if (D.offline) { msg($('appMsg'), 'Offline kann nichts gespeichert werden.'); return; }
         editing = m || null;
         $('dlgTitle').textContent = m ? 'Match bearbeiten' : 'Neues Match';
+        $('matchDlg').dataset.mode = m ? 'edit' : 'new';
+        $('dlgBadgeIco').setAttribute('href', m ? '#i-pencil' : '#i-plus');
         $('mCat').innerHTML = D.categories.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('');
         $('gameList').innerHTML = [...new Set(D.matches.map(x => x.game))].sort().map(g => `<option value="${esc(g)}">`).join('');
         $('mWinner').innerHTML = D.players.map((p, i) => `<label class="s${i}"><input type="radio" name="winner" value="${esc(p.id)}" required><span class="seg-ico">${ic('trophy')}</span><span class="seg-txt">${esc(p.display_name)}</span></label>`).join('')

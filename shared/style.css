@@ -212,6 +212,45 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--p1); outlin
 dialog { margin: auto; border: 0; border-radius: 16px; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); background: var(--card); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
 :root[data-theme="dark"] dialog { background: #1c1c1e; box-shadow: 0 0 0 .5px var(--line), 0 24px 70px rgba(0,0,0,.6); }
 dialog { overscroll-behavior: contain; }
+
+/* Match-Dialog mit Cutout-Ecke: Der Dialog selbst ist nur Rahmen (durchsichtig, kein Überlauf-Clip),
+   damit das Symbol in der Aussparung sichtbar bleibt. Fläche, Schatten und Scrollen trägt .dlg-sheet. */
+dialog.cutout { --icon-size: 1.75em; --gap: .3em;
+    --r: calc(var(--icon-size) / 2 + var(--gap));    /* Aussparungs-Radius = Bogen um das Symbol */
+    --c: calc(var(--icon-size) / 2);                  /* Mittelpunkt des Symbols (x = y) */
+    --bottom: 100%;                                   /* Unterkante der Form (Handy: unter den Rand verlegt) */
+    background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+:root[data-theme="dark"] dialog.cutout { background: none; box-shadow: none; }
+.dlg-sheet { max-height: inherit; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px;
+    background: var(--card); box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+:root[data-theme="dark"] .dlg-sheet { background: #1c1c1e; box-shadow: 0 0 0 .5px var(--line), 0 24px 70px rgba(0,0,0,.6); }
+.dlg-badge { position: absolute; z-index: 3; width: var(--icon-size); height: var(--icon-size); border-radius: 50%;
+    display: grid; place-items: center; background: var(--p1); color: var(--on-p1); box-shadow: 0 2px 8px color-mix(in srgb, var(--p1) 35%, transparent);
+    /* Fallback (Safari, Firefox): normale Ecke, Symbol leicht nach innen versetzt auf Höhe des Titels */
+    top: 1.2em; left: 1.2em; }
+.dlg-badge .ic { width: 55%; height: 55%; stroke-width: 2.4; }
+dialog.cutout .dlg-head { padding-left: calc(1.2em + var(--icon-size) + .6em); }
+/* Chromium: Blatt schmiegt sich per border-shape um das Symbol.
+   5 Punkte um die Ecke: T (Oberkante) · E1 · D (Diagonale, r/√2) · E2 · L (linke Kante), alle mit „round r“.
+   E1/D/E2 liegen tangential am Kreis (Mitte c|c, Radius r) → ein gleichmäßiger Bogen um das Symbol;
+   T und L runden den Übergang zur Kante weich (Gegenkreis tangential an Kante und Bogen, Winkel a = asin(gap / 2r)). */
+@supports (border-shape: polygon(round 1px, 0 0, 1px 0, 0 1px)) {
+    dialog.cutout { --a: asin(var(--gap) / (2 * var(--r)));
+        --t: calc(var(--c) + (var(--r) + var(--c) * sin(var(--a))) / cos(var(--a)));   /* T = (t|0), L = (0|t) */
+        --k: calc(var(--r) / cos((45deg - var(--a)) / 2));                            /* Abstand Mitte → E1/E2 */
+        --g: calc((45deg + var(--a)) / 2);                                            /* Richtung Mitte → E1 */
+        --d: calc(var(--c) + var(--r) / sqrt(2)); }                                   /* D = Berührpunkt auf der Diagonale */
+    dialog.cutout .dlg-sheet { border-radius: 0;
+        border-shape: polygon(round var(--r),
+            var(--t) 0,
+            calc(var(--c) + var(--k) * cos(var(--g))) calc(var(--c) + var(--k) * sin(var(--g))),
+            var(--d) var(--d),
+            calc(var(--c) + var(--k) * sin(var(--g))) calc(var(--c) + var(--k) * cos(var(--g))),
+            0 var(--t),
+            0 var(--bottom), 100% var(--bottom), 100% 0); }
+    dialog.cutout .dlg-badge { top: 0; left: 0; }
+    dialog.cutout .dlg-head { padding-left: calc(var(--c) + var(--r) + .6em); }
+}
 /* Fokus: Hintergrund abgedunkelt + leicht weichgezeichnet; Dialog blendet ein (Handy: Blatt fährt hoch) */
 dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 dialog[open] { animation: dlg-in .22s cubic-bezier(.2, .8, .2, 1); }
@@ -278,6 +317,8 @@ legend { font-size: 12px; font-weight: 500; color: var(--mute); margin-bottom: 5
     .entry { grid-template-columns: 36px minmax(0, 1fr); }
     .entry .chip { grid-column: 2; justify-self: start; margin-top: -4px; }
     dialog { width: 100vw; max-width: 100vw; max-height: calc(100dvh - 24px); margin: auto 0 0; border-radius: 16px 16px 0 0; }
+    .dlg-sheet { border-radius: 16px 16px 0 0; }
+    dialog.cutout { --bottom: calc(100% + var(--r)); }   /* Blatt am unteren Rand: untere Ecken eckig (Rundung liegt außerhalb) */
     .dlg-body { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
     dialog[open] { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
     /* Speichern klebt unten im Daumenbereich (Glasleiste wie der Dialog-Kopf) */
