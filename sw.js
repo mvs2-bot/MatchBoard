@@ -2,8 +2,8 @@
    - Eigene Dateien: erst Netz (max. 4 s), sonst gespeicherte Version → Updates kommen sofort an
    - Bibliotheken: aus dem Speicher (Schrift ist die Systemschrift)
    - Supabase-Anfragen werden NICHT gespeichert (die App merkt sich die Matches selbst, pro Benutzer) */
-const P="matchboard-",V=P+"v12";
-const CORE=['./','index.html','shared/ios-nav.js','manifest.json','shared/style.css','shared/config.js','shared/matchboard.js','icon.svg','apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/favicon-32.png'];
+const P="matchboard-",V=P+"v13";
+const CORE=['./','index.html','/shared/ios-nav.js','manifest.json','shared/style.css','shared/config.js','shared/matchboard.js','icon.svg','apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/favicon-32.png'];
 const EXTRA=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"];
 const CDN=/fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com/;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);await c.addAll(CORE);await Promise.allSettled(EXTRA.map(u=>c.add(u)));await self.skipWaiting();})());});
@@ -12,7 +12,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.protocol!=='https:'&&u.protocol!=='http:')return;
   let s=null;
-  if(u.origin===location.origin){if(!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;s='nf';}
+  if(u.origin===location.origin){if(!u.pathname.startsWith(new URL(self.registration.scope).pathname)&&!u.pathname.startsWith('/shared/'))return;s='nf';}
   else if(CDN.test(u.host))s='cf';
   if(s)e.respondWith(handle(r,s));
 });

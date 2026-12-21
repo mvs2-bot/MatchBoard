@@ -19,7 +19,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch.
 | `shared/matchboard.js` | Datenschicht `window.MB`: Login, `loadAll`, `saveMatch`, `deleteMatch`, `addLocation`, Passwort, Avatare, Offline-Cache |
 | `shared/config.js` | `window.MB_CONFIG = { url, key }` (Core-Projekt, Publishable Key) |
 | `shared/style.css` | Design-Tokens (`:root` + `[data-theme="dark"]`) und alle Styles |
-| `shared/ios-nav.js` | **Kopie** – Original in `mvs2-bot.github.io/shared/ios-nav.js`, nur dort ändern und hierher kopieren |
+| `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
 | `sw.js` | Service Worker (Cache `matchboard-vNN`) |
 | `manifest.json`, `icon.svg`, `icon.png`, `apple-touch-icon.png`, `icons/` | PWA |
 
@@ -84,7 +84,7 @@ Skript-Reihenfolge in `<head>`: supabase-js → `config.js` → `matchboard.js` 
 - Neue Farben als Variable in `style.css` (`:root` **und** Dark-Theme), nicht hart im Markup.
 - Datenzugriff nur über `window.MB` (`matchboard.js`), nicht direkt im UI-Skript.
 - Neue Spalte in `matchboard_matches` → Migration in `supabase-core`, dann `MATCH`-Spaltenliste + `saveMatch` + Formular/Anzeige anpassen.
-- Geteilte Dateien (`ios-nav.js`) nie hier ändern, nur Kopie aktualisieren.
+- Geteilte Dateien (`ios-nav.js`) kommen zentral aus `/shared/` (Dashboard-Repo), nie hier ändern oder kopieren.
 - Reihenfolge bei repo-übergreifenden Änderungen: Migration (`supabase-core`) → MatchBoard → Dashboard.
 
 ## Anzeigearten (Handy · Tablet · Desktop)
