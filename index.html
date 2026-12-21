@@ -124,7 +124,7 @@
             </form>
             <form id="resetForm" hidden>
                 <label>E-Mail für den Link zum Zurücksetzen<input type="email" id="resetEmail" autocomplete="username" required></label>
-                <button class="btn" type="submit">Link senden</button>
+                <button class="btn" type="submit" id="resetBtn"><span class="lbl">Link senden</span></button>
                 <button class="link-btn" type="button" id="hideReset"><svg class="ic sm" aria-hidden="true"><use href="#i-chevron-left"/></svg>Zurück zur Anmeldung</button>
             </form>
             <div id="loginMsg" class="msg" hidden></div>
@@ -137,7 +137,7 @@
             <h2><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>Neues Passwort festlegen</h2>
             <form id="recoveryForm" style="max-width:360px">
                 <label>Neues Passwort<input type="password" id="recoveryPw" autocomplete="new-password" minlength="8" required></label>
-                <button class="btn" type="submit">Passwort speichern</button>
+                <button class="btn" type="submit" id="recoveryBtn"><span class="lbl">Passwort speichern</span></button>
             </form>
             <div id="recoveryMsg" class="msg" hidden></div>
         </div>
@@ -363,7 +363,7 @@
             <div class="side p1">${P[1] ? `<span class="ava ava-lg" data-ava="${esc(P[1].id)}"></span>` : ''}<b>${t.w[1] || 0}</b><span>${esc(P[1] && P[1].display_name)}</span><small>${pct(t.w[1] || 0)} % Siegquote</small></div>`;
         $('rateBar').innerHTML = t.n ? `<div class="r0" style="width:${100 * (t.w[0] || 0) / t.n}%"></div><div class="rd" style="width:${100 * t.draw / t.n}%"></div><div class="r1" style="width:${100 * (t.w[1] || 0) / t.n}%"></div>` : '';
         const diff = (t.w[0] || 0) - (t.w[1] || 0);
-        $('leader').innerHTML = !t.n ? 'Noch keine Matches – leg los mit „Match“.'
+        $('leader').innerHTML = !t.n ? 'Noch keine Matches – trag das erste ein.'
             : diff === 0 ? 'Gleichstand'
             : `<span class="c${diff > 0 ? 0 : 1}">${esc(P[diff > 0 ? 0 : 1].display_name)}</span> führt mit ${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'Sieg' : 'Siegen'} Vorsprung`;
 
@@ -439,7 +439,7 @@
             const popup = `<b>${esc(l.name)}</b>${l.region ? `<br><small>${esc(l.region)}</small>` : ''}
                 <br><small><span class="c0">${t.w[0] || 0}</span> : <span class="c1">${t.w[1] || 0}</span>${t.draw ? ` · ${t.draw} × unentschieden` : ''}</small>
                 <ul>${[...list].sort(byTime).map(m => `<li>${catIcon(cat(m.category_id))} ${esc(m.title)} · ${fmtDate(m.played_on, { day: '2-digit', month: '2-digit' })} · <b class="c${m.winner_id ? pIdx(m.winner_id) : 'd'}">${m.winner_id ? esc(pName(m.winner_id)) : '='}</b></li>`).join('')}</ul>`;
-            L.marker([l.lat, l.lng], { icon, title: l.name }).bindPopup(popup).addTo(layer);
+            L.marker([l.lat, l.lng], { icon, title: l.name }).bindPopup(popup, { maxWidth: 280, autoPanPaddingTopLeft: [56, 12], autoPanPaddingBottomRight: [12, 12] }).addTo(layer);
             pts.push([l.lat, l.lng]);
         });
         layer.addTo(map);
@@ -456,9 +456,9 @@
     }
 
     /* ───────── Log ───────── */
-    function entryHtml(m) {
+    function entryHtml(m, inLog) {
         const c = cat(m.category_id), l = loc(m.location_id);
-        const meta = [fmtDate(m.played_on), l && ic('pin') + esc(l.name), m.game !== m.title && esc(m.game), m.score && esc(m.score),
+        const meta = [!inLog && fmtDate(m.played_on), l && ic('pin') + esc(l.name), m.game !== m.title && esc(m.game), m.score && esc(m.score),
             m.guests && m.guests.length && ic('people') + 'mit ' + esc(m.guests.join(', '))].filter(Boolean).join(' · ');
         return `<div class="entry" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.title)} bearbeiten">
             ${catIcon(c, 'emo cat-ic')}
@@ -494,7 +494,7 @@
         let html = '', lastDay = null;
         list.forEach(m => {
             if (m.played_on !== lastDay) { html += `<div class="day">${fmtDate(m.played_on, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>`; lastDay = m.played_on; }
-            html += entryHtml(m);
+            html += entryHtml(m, true);
         });
         $('logList').innerHTML = html || '<div class="box empty">Keine Matches für diese Filter.</div>';
     }
@@ -507,7 +507,11 @@
 
     /* ───────── Match erfassen / bearbeiten ───────── */
     function openMatch(m) {
-        if (D.offline) { msg($('appMsg'), 'Offline kann nichts gespeichert werden.'); return; }
+        if (D.offline) {
+            msg($('appMsg'), 'Offline kann nichts gespeichert werden.'); pulse($('appMsg'));
+            clearTimeout(openMatch.t); openMatch.t = setTimeout(() => show($('appMsg'), false), 4000);
+            return;
+        }
         editing = m || null;
         $('dlgTitle').textContent = m ? 'Match bearbeiten' : 'Neues Match';
         $('matchDlg').dataset.mode = m ? 'edit' : 'new';
@@ -571,7 +575,7 @@
 
     function setPick(lat, lng) {
         pickPos = { lat: +lat.toFixed(5), lng: +lng.toFixed(5) };
-        if (pickMarker) pickMarker.setLatLng([lat, lng]); else pickMarker = L.marker([lat, lng]).addTo(pickMap);
+        if (pickMarker) pickMarker.setLatLng([lat, lng]); else if (pickMap) pickMarker = L.marker([lat, lng]).addTo(pickMap);
         $('lCoords').textContent = `Gesetzt: ${pickPos.lat}, ${pickPos.lng}`;
     }
     function initPickMap() {
@@ -584,7 +588,7 @@
             pickMap.on('click', e => setPick(e.latlng.lat, e.latlng.lng));
         }
         if (pickMarker) { pickMap.removeLayer(pickMarker); pickMarker = null; }
-        const last = D.locations[D.locations.length - 1];
+        const last = loc((D.matches.find(x => x.location_id) || {}).location_id) || D.locations[0];
         pickMap.setView(last ? [last.lat, last.lng] : [47.1, 9], last ? 9 : 6);
         setTimeout(() => pickMap.invalidateSize(), 50);
     }
@@ -633,9 +637,14 @@
             if (location_id === '__new') {
                 if (!$('lName').value.trim()) throw new Error('Bitte einen Namen für den neuen Ort eingeben.');
                 if (!pickPos) throw new Error('Bitte den neuen Ort auf der Karte setzen.');
+                const winner0 = document.querySelector('#mWinner input:checked');
+                if (!winner0) throw new Error('Bitte auswählen, wer gewonnen hat.');
                 const l = await MB.addLocation({ name: $('lName').value, region: $('lRegion').value, ...pickPos });
                 D.locations.push(l);
                 location_id = l.id;
+                /* Ort steht ab jetzt in der Liste: schlägt das Speichern fehl, legt der nächste Versuch ihn nicht doppelt an */
+                $('mLoc').insertAdjacentHTML('beforeend', `<option value="${esc(l.id)}">${esc(l.name)}${l.region ? ' · ' + esc(l.region) : ''}</option>`);
+                $('mLoc').value = l.id; show($('newLoc'), false);
             }
             const winner = document.querySelector('#mWinner input:checked');
             if (!winner) throw new Error('Bitte auswählen, wer gewonnen hat.');
@@ -658,6 +667,7 @@
     });
     $('mDelete').onclick = async () => {
         if (!editing || !confirm(`„${editing.title}“ wirklich löschen?`)) return;
+        const btn = $('mDelete'); busy(btn, true);
         try {
             await MB.deleteMatch(editing.id);
             D.matches = D.matches.filter(m => m.id !== editing.id);
@@ -666,6 +676,7 @@
             leaveNew();
             renderAll();
         } catch (err) { msg($('matchMsg'), MB.errorText(err)); }
+        finally { busy(btn, false); }
     };
     $('addBtn').onclick = () => openMatch(null);
     $('toLog').onclick = () => { location.hash = '#log'; };
@@ -688,7 +699,7 @@
     $('loadRetry').onclick = () => location.reload();
     const MQ = matchMedia('(max-width: 767.98px)');
     const isMobile = () => MQ.matches;
-    let formInPage = false, lastTab = 'dashboard';
+    let formInPage = false, lastTab = 'dashboard', recovering = false;
 
     /* Seite aus dem Hash; „Neues Match“ und „Profil“ gibt es nur am Handy, am Desktop öffnet dann das Dashboard */
     function curTab() {
@@ -699,6 +710,7 @@
         return t;
     }
     function renderAll() {
+        if (recovering) { onlyView('viewRecovery'); return; }   /* Link aus der E-Mail: erst neues Passwort */
         fillFilters();
         const tab = curTab();
         if (tab === 'dashboard' || tab === 'log') lastTab = tab;
@@ -746,6 +758,7 @@
     }
 
     function setLoggedIn(on) {
+        on = on && !recovering;
         show($('mainNav'), on); show($('addBtn'), on && !D.offline); show($('meBtn'), on);
         show($('offlineHint'), on && D.offline); show($('headSub'), on);
         show($('tabBar'), on); show($('barAdd'), on && !D.offline);
@@ -769,7 +782,9 @@
                 if (early) setLoggedInOff();
                 onlyView('viewLoggedOut');
                 msg($('loginMsg'), MB.errorText(e));
-                show($('meBtn'), !!(await MB.getSession()));
+                const ses = await MB.getSession();
+                show($('meBtn'), !!ses);
+                if (ses) { $('menuName').textContent = ses.user.email || ''; $('menuMail').textContent = ''; show($('menuRole'), false); }
                 return;
             }
         }
@@ -807,7 +822,8 @@
         $('meBtn').innerHTML = myUrl ? `<img src="${esc(myUrl)}" alt="">` : ic('person');
         const myN = D.me.display_name || D.me.email || '';
         let h = 0; for (const c of myN) h = (h * 31 + c.codePointAt(0)) >>> 0;
-        $('menuAva').innerHTML = avaHtml(myN, D.me.avatar_path, AVATAR_COLORS[h % AVATAR_COLORS.length]);
+        const myI = pIdx(D.me.id);   /* Spieler: gleiche Farbe wie im Punktestand */
+        $('menuAva').innerHTML = avaHtml(myN, D.me.avatar_path, myI >= 0 ? `var(--${myI ? 'ines' : 'stefan'})` : AVATAR_COLORS[h % AVATAR_COLORS.length]);
         $('barAva').innerHTML = $('menuAva').innerHTML;
         document.querySelectorAll('[data-ava]').forEach(el => {
             const p = player(el.dataset.ava), i = pIdx(el.dataset.ava);
@@ -834,19 +850,32 @@
         catch (err) { msg($('loginMsg'), MB.errorText(err)); }
         finally { busy(btn, false); }
     });
-    $('showReset').onclick = () => { show($('loginForm'), false); show($('resetForm'), true); };
-    $('hideReset').onclick = () => { show($('loginForm'), true); show($('resetForm'), false); };
+    $('showReset').onclick = () => { show($('loginForm'), false); show($('resetForm'), true); show($('loginMsg'), false); $('resetEmail').value = $('loginEmail').value.trim(); };
+    $('hideReset').onclick = () => { show($('loginForm'), true); show($('resetForm'), false); show($('loginMsg'), false); };
     $('resetForm').addEventListener('submit', async e => {
         e.preventDefault();
+        const btn = $('resetBtn'); busy(btn, true);
         try { await MB.resetPassword($('resetEmail').value.trim()); msg($('loginMsg'), 'Link ist unterwegs – schau in dein Postfach.', true); }
         catch (err) { msg($('loginMsg'), MB.errorText(err)); }
+        finally { busy(btn, false); }
     });
     $('recoveryForm').addEventListener('submit', async e => {
         e.preventDefault();
-        try { await MB.updatePassword($('recoveryPw').value); msg($('recoveryMsg'), 'Passwort gespeichert.', true); setTimeout(boot, 800); }
+        const btn = $('recoveryBtn'); busy(btn, true);
+        try {
+            await MB.updatePassword($('recoveryPw').value);
+            msg($('recoveryMsg'), 'Passwort gespeichert.', true);
+            setTimeout(() => { recovering = false; boot(); }, 800);
+        }
         catch (err) { msg($('recoveryMsg'), MB.errorText(err)); }
+        finally { busy(btn, false); }
     });
-    MB.onAuth(ev => { if (ev === 'PASSWORD_RECOVERY') onlyView('viewRecovery'); });
+    MB.onAuth(ev => {
+        if (ev !== 'PASSWORD_RECOVERY') return;
+        recovering = true;
+        show($('mainNav'), false); show($('tabBar'), false); document.body.classList.remove('has-bar', 'adding');
+        onlyView('viewRecovery');
+    });
 
 
     /* ───────── Kontomenü (einheitlich in allen Apps, Vorlage: JobTracker) ───────── */
@@ -875,7 +904,12 @@
     menu.addEventListener('click', e => { if (e.target.closest('.pm-item') && !menuOnPage()) closeMenu(); });
     document.addEventListener('click', e => { if (!menu.hidden && !menuOnPage() && !menu.contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden && !menuOnPage()) { closeMenu(); $('meBtn').focus(); } });
-    $('logoutBtn').onclick = async () => { show(menu, false); await MB.signOut(); D = null; setLoggedInOff(); };
+    $('logoutBtn').onclick = async () => {
+        show(menu, false); await MB.signOut(); D = null; flash = null; photos = {};
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        $('loginPassword').value = ''; show($('loginMsg'), false);
+        setLoggedInOff();
+    };
 
     window.mbReady = true;
     boot();
